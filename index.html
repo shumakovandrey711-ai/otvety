@@ -212,6 +212,34 @@
   .tab-panel.active { display: block; }
   @media print { .tab-bar { display: none; } }
 
+
+  .scroll-top-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 22px;
+    z-index: 999;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+    transition: opacity 0.2s, transform 0.2s;
+  }
+  .scroll-top-btn:hover {
+    transform: translateY(-2px);
+    opacity: 0.95;
+  }
+  .scroll-top-btn.visible {
+    display: inline-flex;
+  }
+  @media print { .scroll-top-btn { display: none !important; } }
 </style>
 </head>
 <body>
@@ -954,6 +982,21 @@ function openTab(id, btn) {
   document.getElementById(id).classList.add('active');
   btn.classList.add('active');
 }
+</script>
+<button id="scrollTopBtn" class="scroll-top-btn" onclick="scrollToTop()" title="Вернуться в начало">↑ Наверх</button>
+<script>
+function scrollToTop() {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+window.addEventListener('scroll', function() {
+  var btn = document.getElementById('scrollTopBtn');
+  if (!btn) return;
+  if (window.scrollY > 300) {
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+});
 </script>
 </body>
 </html>
