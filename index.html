@@ -400,29 +400,27 @@
     border-color: #10b981;
   }
   .ai-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
   }
   .ai-provider-btn {
-    flex: 1 1 140px;
-    padding: 9px 12px;
+    padding: 10px 12px;
     border-radius: 8px;
-    border: 1px solid var(--border);
-    background: #f8fafc;
-    color: var(--text);
+    border: none;
+    color: #fff;
     font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
     text-align: center;
+    transition: opacity 0.15s, transform 0.15s;
   }
-  .ai-provider-btn.primary {
-    background: #10b981;
-    color: #fff;
-    border-color: #10b981;
-  }
+  .ai-provider-btn.perplexity { background: #10a37f; }
+  .ai-provider-btn.phind { background: #2563eb; }
+  .ai-provider-btn.chatgpt { background: #475569; }
   .ai-provider-btn:hover {
     opacity: 0.9;
+    transform: translateY(-1px);
   }
   .ai-hint {
     margin-top: 10px;
@@ -1385,33 +1383,27 @@ function openTab(id, btn) {
     </div>
     <textarea id="aiPromptInput" class="ai-textarea" placeholder="Введите ваш вопрос для нейросети..."></textarea>
     <div class="ai-actions">
-      <button type="button" class="ai-provider-btn primary" onclick="sendToAi('chatgpt')">ChatGPT</button>
-      <button type="button" class="ai-provider-btn" onclick="sendToAi('perplexity')">Perplexity</button>
-      <button type="button" class="ai-provider-btn" onclick="sendToAi('deepseek')">DeepSeek</button>
-      <button type="button" class="ai-provider-btn" onclick="sendToAi('gemini')">Gemini</button>
+      <button type="button" class="ai-provider-btn perplexity" onclick="sendToAi('perplexity')">Perplexity</button>
+      <button type="button" class="ai-provider-btn phind" onclick="sendToAi('phind')">Phind</button>
+      <button type="button" class="ai-provider-btn chatgpt" onclick="sendToAi('chatgpt')">ChatGPT</button>
     </div>
-    <div id="aiHint" class="ai-hint">ChatGPT и Perplexity подставят вопрос автоматически; для DeepSeek и Gemini текст скопируется в буфер обмена.</div>
+    <div id="aiHint" class="ai-hint">Все три сервиса работают без регистрации и сразу подставляют ваш вопрос.</div>
   </div>
 </div>
 <button id="scrollTopBtn" class="scroll-top-btn" onclick="scrollToTop()" title="Вернуться в начало">↑ Наверх</button>
 <script>
 
 function openAiModal(presetText) {
+  if (presetText) {
+    var prompt = 'Объясни подробно и с примерами экзаменационный вопрос: ' + presetText;
+    window.open('https://www.perplexity.ai/search?q=' + encodeURIComponent(prompt), '_blank', 'noopener');
+    return;
+  }
   var backdrop = document.getElementById('aiModalBackdrop');
   var textarea = document.getElementById('aiPromptInput');
   var searchInput = document.getElementById('searchInput');
-  var hint = document.getElementById('aiHint');
   if (!backdrop || !textarea) return;
-  if (presetText) {
-    textarea.value = 'Объясни подробно и с примерами экзаменационный вопрос: ' + presetText;
-  } else if (searchInput && searchInput.value.trim()) {
-    textarea.value = searchInput.value.trim();
-  } else {
-    textarea.value = '';
-  }
-  if (hint) {
-    hint.textContent = 'ChatGPT и Perplexity подставят вопрос автоматически; для DeepSeek и Gemini текст скопируется в буфер обмена.';
-  }
+  textarea.value = (searchInput && searchInput.value.trim()) ? searchInput.value.trim() : '';
   backdrop.classList.add('open');
   textarea.focus();
 }
@@ -1423,28 +1415,18 @@ function closeAiModal() {
 
 function sendToAi(provider) {
   var textarea = document.getElementById('aiPromptInput');
-  var hint = document.getElementById('aiHint');
   var prompt = textarea ? textarea.value.trim() : '';
-  if (!prompt) {
-    if (hint) hint.textContent = 'Введите вопрос перед отправкой.';
-    if (textarea) textarea.focus();
-    return;
-  }
   var q = encodeURIComponent(prompt);
-  if (provider === 'chatgpt') {
-    window.open('https://chatgpt.com/?q=' + q, '_blank', 'noopener');
-    closeAiModal();
-  } else if (provider === 'perplexity') {
-    window.open('https://www.perplexity.ai/search?q=' + q, '_blank', 'noopener');
-    closeAiModal();
-  } else {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(prompt).catch(function(){});
-    }
-    var url = provider === 'deepseek' ? 'https://chat.deepseek.com/' : 'https://gemini.google.com/app';
-    if (hint) hint.textContent = 'Вопрос скопирован в буфер обмена — вставьте его (Ctrl+V) в открывшемся окне.';
-    window.open(url, '_blank', 'noopener');
+  var url = 'https://www.perplexity.ai/';
+  if (provider === 'perplexity') {
+    url = prompt ? ('https://www.perplexity.ai/search?q=' + q) : 'https://www.perplexity.ai/';
+  } else if (provider === 'phind') {
+    url = prompt ? ('https://www.phind.com/search?q=' + q) : 'https://www.phind.com/';
+  } else if (provider === 'chatgpt') {
+    url = prompt ? ('https://chatgpt.com/?q=' + q) : 'https://chatgpt.com/';
   }
+  window.open(url, '_blank', 'noopener');
+  closeAiModal();
 }
 
 function scrollToTop() {
