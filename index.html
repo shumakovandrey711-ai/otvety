@@ -399,9 +399,25 @@
   .ai-textarea:focus {
     border-color: #10b981;
   }
+.ai-answer-box {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    font-size: 0.93rem;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    display: none;
+  }
+  .ai-answer-box.visible {
+    display: block;
+  }
   .ai-actions {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: 2fr 1fr;
     gap: 10px;
   }
   .ai-provider-btn {
@@ -1383,26 +1399,39 @@ function openTab(id, btn) {
     </div>
     <textarea id="aiPromptInput" class="ai-textarea" placeholder="Введите ваш вопрос для нейросети..."></textarea>
     <div class="ai-actions">
-      <button type="button" class="ai-provider-btn perplexity" onclick="sendToAi('perplexity')">Perplexity</button>
-      <button type="button" class="ai-provider-btn phind" onclick="sendToAi('phind')">Phind</button>
-      <button type="button" class="ai-provider-btn chatgpt" onclick="sendToAi('chatgpt')">ChatGPT</button>
+      <button type="button" id="aiSubmitBtn" class="ai-provider-btn perplexity" onclick="askInlineAi()">Получить ответ здесь (без регистрации)</button>
+      <button type="button" class="ai-provider-btn phind" onclick="sendToPhind()">Открыть в Phind</button>
     </div>
-    <div id="aiHint" class="ai-hint">Все три сервиса работают без регистрации и сразу подставляют ваш вопрос.</div>
+    <div id="aiHint" class="ai-hint">Ответ нейросети появится прямо в этом окне без регистрации.</div>
+    <div id="aiAnswerBox" class="ai-answer-box"></div>
   </div>
 </div>
 <button id="scrollTopBtn" class="scroll-top-btn" onclick="scrollToTop()" title="Вернуться в начало">↑ Наверх</button>
 <script>
 
 function openAiModal(presetText) {
-  if (presetText) {
-    var prompt = 'Объясни подробно и с примерами экзаменационный вопрос: ' + presetText;
-    window.open('https://www.perplexity.ai/search?q=' + encodeURIComponent(prompt), '_blank', 'noopener');
-    return;
-  }
   var backdrop = document.getElementById('aiModalBackdrop');
   var textarea = document.getElementById('aiPromptInput');
   var searchInput = document.getElementById('searchInput');
+  var answerBox = document.getElementById('aiAnswerBox');
+  var hint = document.getElementById('aiHint');
   if (!backdrop || !textarea) return;
+
+  if (answerBox) {
+    answerBox.classList.remove('visible');
+    answerBox.textContent = '';
+  }
+  if (hint) {
+    hint.textContent = 'Ответ нейросети появится прямо в этом окне без регистрации.';
+  }
+
+  if (presetText) {
+    textarea.value = 'Объясни понятно, кратко и с примерами экзаменационный вопрос: ' + presetText;
+    backdrop.classList.add('open');
+    askInlineAi();
+    return;
+  }
+
   textarea.value = (searchInput && searchInput.value.trim()) ? searchInput.value.trim() : '';
   backdrop.classList.add('open');
   textarea.focus();
@@ -1413,20 +1442,64 @@ function closeAiModal() {
   if (backdrop) backdrop.classList.remove('open');
 }
 
-function sendToAi(provider) {
+function askInlineAi() {
+  var textarea = document.getElementById('aiPromptInput');
+  var answerBox = document.getElementById('aiAnswerBox');
+  var hint = document.getElementById('aiHint');
+  var btn = document.getElementById('aiSubmitBtn');
+  var prompt = textarea ? textarea.value.trim() : '';
+  if (!prompt) {
+    if (hint) hint.textContent = 'Введите вопрос выше, чтобы получить ответ.';
+    if (textarea) textarea.focus();
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Думаю...';
+  }
+  if (hint) hint.textContent = 'Запрашиваю ответ у нейросети...';
+  if (answerBox) {
+    answerBox.classList.add('visible');
+    answerBox.textContent = 'Загрузка ответа...';
+  }
+
+  var url = 'https://text.pollinations.ai/' + encodeURIComponent(prompt + ' (ответь на русском языке)');
+  fetch(url)
+    .then(function(res) {
+      if (!res.ok) {
+        return res.text().then(function(txt) {
+          throw new Error(txt || ('HTTP ' + res.status));
+        });
+      }
+      return res.text();
+    })
+    .then(function(text) {
+      if (answerBox) answerBox.textContent = text.trim();
+      if (hint) hint.textContent = 'Готово!';
+    })
+    .catch(function(err) {
+      var msg = (err && err.message) ? err.message : '';
+      if (msg.indexOf('45 seconds') !== -1 || msg.indexOf('limit') !== -1) {
+        if (answerBox) answerBox.textContent = 'Сработало ограничение бесплатного сервиса: 1 вопрос раз в 45 секунд. Подождите немного и нажмите ещё раз, либо нажмите «Открыть в Phind».';
+      } else {
+        if (answerBox) answerBox.textContent = 'Не удалось получить ответ автоматически. Попробуйте через «Открыть в Phind».';
+      }
+      if (hint) hint.textContent = 'Попробуйте ещё раз через несколько секунд или откройте в Phind.';
+    })
+    .finally(function() {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Получить ответ здесь (без регистрации)';
+      }
+    });
+}
+
+function sendToPhind() {
   var textarea = document.getElementById('aiPromptInput');
   var prompt = textarea ? textarea.value.trim() : '';
-  var q = encodeURIComponent(prompt);
-  var url = 'https://www.perplexity.ai/';
-  if (provider === 'perplexity') {
-    url = prompt ? ('https://www.perplexity.ai/search?q=' + q) : 'https://www.perplexity.ai/';
-  } else if (provider === 'phind') {
-    url = prompt ? ('https://www.phind.com/search?q=' + q) : 'https://www.phind.com/';
-  } else if (provider === 'chatgpt') {
-    url = prompt ? ('https://chatgpt.com/?q=' + q) : 'https://chatgpt.com/';
-  }
+  var url = prompt ? ('https://www.phind.com/search?q=' + encodeURIComponent(prompt)) : 'https://www.phind.com/';
   window.open(url, '_blank', 'noopener');
-  closeAiModal();
 }
 
 function scrollToTop() {
